@@ -31,6 +31,18 @@ async function run() {
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    // historical facts data
+    const historicalFacts = client.db("DB_historical").collection("historicals")
+
+    app.get('/historicals', async (req, res)=> {
+        const result = await historicalFacts.find().toArray();
+        res.json(result);
+    })
+
+
+
+
+
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
