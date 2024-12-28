@@ -3,7 +3,7 @@ const cors = require('cors');
 require('dotenv').config()
 const app = express();
 const port = process.env.PORT || 3000;
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId, MongoClientBulkWriteError } = require('mongodb');
 
 app.use(cors());
 app.use(express.json());
@@ -33,11 +33,37 @@ async function run() {
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
     // historical facts data
     const historicalFacts = client.db("DB_historical").collection("historicals")
+    const applicationCollection = client.db("DB_historical").collection('application')
 
     app.get('/historicals', async (req, res)=> {
         const result = await historicalFacts.find().toArray();
-        res.json(result);
+        res.send(result);
     })
+
+    app.get('/historicals/:id', async(req, res)=> {
+      const id = req.params.id;
+      const result = await historicalFacts.findOne({_id: new ObjectId(id)});
+      res.send(result);
+    })
+
+    // post method application
+    app.post('/history-application', async (req, res) => {
+      const application = req.body;
+    
+      try {
+        // Insert the new application into the collection
+        const result = await applicationCollection.insertOne(application);
+    
+        // Respond with the inserted document's ID and success message
+        res.status(201).send({ success: true, insertedId: result.insertedId });
+      } catch (error) {
+        // Handle errors during the insertion
+        console.error('Error inserting application:', error);
+        res.status(500).send({ success: false, message: 'Failed to add application.' });
+      }
+    });
+    
+
 
 
 
