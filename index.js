@@ -47,6 +47,33 @@ async function run() {
     })
 
     // post method application
+
+    app.get('/history-apply', async (req, res) => {
+      const email = req.query.email;
+      const query = { artifact_email: email };
+      const result = await applicationCollection.find(query).toArray();
+    
+      for (const artifact of result) {
+        if (artifact.artifactId && ObjectId.isValid(artifact.artifactId)) {
+          const query1 = { _id: new ObjectId(artifact.artifactId) };
+          const historicalFact = await historicalFacts.findOne(query1);
+      
+          if (historicalFact) {
+            artifact.name = historicalFact.name;
+            artifact.origin = historicalFact.origin;
+            artifact.description = historicalFact.description;
+          }
+        } else {
+          console.warn(`Invalid or missing artifactId: ${artifact.artifactId}`);
+        }
+      }
+      
+    
+      res.send(result); // Send the enriched `result` to the client
+    });
+    
+
+
     app.post('/history-application', async (req, res) => {
       const application = req.body;
     
