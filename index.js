@@ -35,10 +35,32 @@ async function run() {
     const historicalFacts = client.db("DB_historical").collection("historicals")
     const applicationCollection = client.db("DB_historical").collection('application')
 
+    // historical artifacts relates
+
     app.get('/historicals', async (req, res)=> {
-        const result = await historicalFacts.find().toArray();
+      const email = req.query.email;
+      let query = {};
+      if(email ){
+        query = { email: email}
+      }
+
+        const result = await historicalFacts.find(query).toArray();
         res.send(result);
     })
+    app.get('/historicals/search', async (req, res) => {
+      const { query } = req.query;
+    
+      try {
+        // Use case-insensitive search on artifactName
+        const result = await historicalFacts
+          .find({ name: { $regex: query, $options: 'i' } })
+          .toArray();
+        res.send(result);
+      } catch (error) {
+        console.error('Error during search:', error);
+        res.status(500).send({ message: 'Failed to search artifacts.' });
+      }
+    });
 
     app.get('/historicals/:id', async(req, res)=> {
       const id = req.params.id;
@@ -46,7 +68,14 @@ async function run() {
       res.send(result);
     })
 
+    app.post('/historicals', async(req, res) => {
+      const historicalFact = req.body;
+      const result = await historicalFacts.insertOne(historicalFact);
+      res.send(result);
+    })
+
     // post method application
+    
 
     app.get('/history-apply', async (req, res) => {
       const email = req.query.email;
@@ -72,6 +101,31 @@ async function run() {
       res.send(result); // Send the enriched `result` to the client
     });
     
+    app.get('/history-application/historicals/:artifactId', async(req, res) => {
+      const id = req.params.artifactId;
+      const query = { 
+        artifactId : id};
+      const result = await applicationCollection.find(query).toArray();
+      res.send(result);
+    })
+    app.patch('/history-application/:id', async (req, res) => {
+      const id = req.params.id;
+      const updatedApplication = req.body;
+      const query = { _id: new ObjectId(id) };
+      const updateDoc ={
+        $set: {
+          update:updatedApplication.update
+        }
+        
+
+      }
+      const result = await applicationCollection.updateOne(query, updateDoc)
+      res.send(result);
+     
+      
+     
+
+  })
 
 
     app.post('/history-application', async (req, res) => {
@@ -89,6 +143,12 @@ async function run() {
         res.status(500).send({ success: false, message: 'Failed to add application.' });
       }
     });
+
+    app.delete('/history-application/:id', async(req, res) => {
+      const id = req.params.id;
+      const result = await applicationCollection.deleteOne({_id: new ObjectId(id)});
+      res.send(result);
+    })
     
 
 
