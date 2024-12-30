@@ -27,10 +27,10 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect();
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    // await client.db("admin").command({ ping: 1 });
+    // console.log("Pinged your deployment. You successfully connected to MongoDB!");
     // historical facts data
     const historicalFacts = client.db("DB_historical").collection("historicals")
     const applicationCollection = client.db("DB_historical").collection('application')
@@ -75,6 +75,27 @@ async function run() {
     })
 
     // post method application
+    app.patch("/history-application/:id", async (req, res) => {
+      const { id } = req.params;
+      const updateData = req.body;
+    
+      try {
+        const result = await historicalFacts.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updateData }
+        );
+    
+        if (result.modifiedCount > 0) {
+          res.send({ message: "Artifact updated successfully.", modifiedCount: result.modifiedCount });
+        } else {
+          res.status(404).send({ message: "Artifact not found or no changes made." });
+        }
+      } catch (error) {
+        console.error("Error updating artifact:", error);
+        res.status(500).send({ message: "Failed to update artifact." });
+      }
+    });
+    
     
 
     app.get('/history-apply', async (req, res) => {
@@ -161,7 +182,7 @@ async function run() {
     // await client.close();
   }
 }
-run().catch(console.dir);
+ run().catch(console.dir);
 
 
 app.get('/', (req, res) => {
