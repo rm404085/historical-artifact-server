@@ -29,8 +29,8 @@ async function run() {
     // Connect the client to the server	(optional starting in v4.7)
     // await client.connect();
     // Send a ping to confirm a successful connection
-    // await client.db("admin").command({ ping: 1 });
-    // console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    await client.db("admin").command({ ping: 1 });
+    console.log("Pinged your deployment. You successfully connected to MongoDB!");
     // historical facts data
     const historicalFacts = client.db("DB_historical").collection("historicals")
     const applicationCollection = client.db("DB_historical").collection('application')
@@ -130,24 +130,42 @@ async function run() {
       res.send(result);
     })
     app.patch('/history-application/:id', async (req, res) => {
-      const id = req.params.id;
-      const updatedApplication = req.body;
-      const query = { _id: new ObjectId(id) };
-      const updateDoc ={
-        $set: {
-          update:updatedApplication.update
+      const { id } = req.params; // Get the artifact ID from the URL
+      const updates = req.body;  // Get the updates from the request body
+    
+      try {
+        // Update the document with the given ID
+        const result = await applicationCollection.updateOne(
+          { _id: new ObjectId(id) }, // Ensure the ID is converted to ObjectId
+          { $set: updates }
+        );
+    
+        if (result.matchedCount === 0) {
+          // No document found with the given ID
+          return res.status(404).send({ success: false, message: 'Artifact not found.' });
         }
-        
-
+    
+        res.send({ success: true, message: 'Artifact updated successfully.' });
+      } catch (error) {
+        console.error('Error updating artifact:', error);
+        res.status(500).send({ success: false, message: 'Failed to update artifact.' });
       }
-      const result = await applicationCollection.updateOne(query, updateDoc)
-      res.send(result);
-     
-      
-     
-
-  })
-
+    });
+    
+    app.get('/history-application', async (req, res) => {
+      try {
+        // Fetch all applications from the collection
+        const applications = await applicationCollection.find().toArray();
+        
+        // Respond with the applications
+        res.status(200).send({ success: true, applications });
+      } catch (error) {
+        // Handle errors during the retrieval
+        console.error('Error fetching applications:', error);
+        res.status(500).send({ success: false, message: 'Failed to fetch applications.' });
+      }
+    });
+    
 
     app.post('/history-application', async (req, res) => {
       const application = req.body;
